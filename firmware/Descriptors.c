@@ -145,7 +145,7 @@ const USB_Descriptor_HIDReport_Datatype_t PROGMEM GCJoystickReport[] = {
  *  number of device configurations. The descriptor is read out by the USB host when the enumeration
  *  process begins.
  */
-const USB_Descriptor_Device_t PROGMEM DeviceDescriptor = {
+const USB_Descriptor_Device_t PROGMEM NESDeviceDescriptor = {
 	.Header                 = {.Size = sizeof(USB_Descriptor_Device_t), .Type = DTYPE_Device},
 	.USBSpecification       = VERSION_BCD(1,1,0),
 	.Class                  = USB_CSCP_NoDeviceClass,
@@ -154,7 +154,55 @@ const USB_Descriptor_Device_t PROGMEM DeviceDescriptor = {
 	.Endpoint0Size          = FIXED_CONTROL_ENDPOINT_SIZE,
 	.VendorID               = 0x04D8,  // Microchip VID
 	.ProductID              = 0xEBD3,  // Microchip sublicense PID
-	.ReleaseNumber          = VERSION_BCD(4,1,2),  // Update this with each revision
+	.ReleaseNumber          = VERSION_BCD(4,1,3),  // Update this with each revision
+	.ManufacturerStrIndex   = STRING_ID_Manufacturer,
+	.ProductStrIndex        = STRING_ID_Product,
+	.SerialNumStrIndex      = NO_DESCRIPTOR,
+	.NumberOfConfigurations = FIXED_NUM_CONFIGURATIONS
+};
+
+const USB_Descriptor_Device_t PROGMEM SNESDeviceDescriptor = {
+	.Header                 = {.Size = sizeof(USB_Descriptor_Device_t), .Type = DTYPE_Device},
+	.USBSpecification       = VERSION_BCD(1,1,0),
+	.Class                  = USB_CSCP_NoDeviceClass,
+	.SubClass               = USB_CSCP_NoDeviceSubclass,
+	.Protocol               = USB_CSCP_NoDeviceProtocol,
+	.Endpoint0Size          = FIXED_CONTROL_ENDPOINT_SIZE,
+	.VendorID               = 0x04D8,  // Microchip VID
+	.ProductID              = 0xEBD4,  // Microchip sublicense PID
+	.ReleaseNumber          = VERSION_BCD(4,1,3),  // Update this with each revision
+	.ManufacturerStrIndex   = STRING_ID_Manufacturer,
+	.ProductStrIndex        = STRING_ID_Product,
+	.SerialNumStrIndex      = NO_DESCRIPTOR,
+	.NumberOfConfigurations = FIXED_NUM_CONFIGURATIONS
+};
+
+const USB_Descriptor_Device_t PROGMEM N64DeviceDescriptor = {
+	.Header                 = {.Size = sizeof(USB_Descriptor_Device_t), .Type = DTYPE_Device},
+	.USBSpecification       = VERSION_BCD(1,1,0),
+	.Class                  = USB_CSCP_NoDeviceClass,
+	.SubClass               = USB_CSCP_NoDeviceSubclass,
+	.Protocol               = USB_CSCP_NoDeviceProtocol,
+	.Endpoint0Size          = FIXED_CONTROL_ENDPOINT_SIZE,
+	.VendorID               = 0x04D8,  // Microchip VID
+	.ProductID              = 0xEBD5,  // Microchip sublicense PID
+	.ReleaseNumber          = VERSION_BCD(4,1,3),  // Update this with each revision
+	.ManufacturerStrIndex   = STRING_ID_Manufacturer,
+	.ProductStrIndex        = STRING_ID_Product,
+	.SerialNumStrIndex      = NO_DESCRIPTOR,
+	.NumberOfConfigurations = FIXED_NUM_CONFIGURATIONS
+};
+
+const USB_Descriptor_Device_t PROGMEM GCDeviceDescriptor = {
+	.Header                 = {.Size = sizeof(USB_Descriptor_Device_t), .Type = DTYPE_Device},
+	.USBSpecification       = VERSION_BCD(1,1,0),
+	.Class                  = USB_CSCP_NoDeviceClass,
+	.SubClass               = USB_CSCP_NoDeviceSubclass,
+	.Protocol               = USB_CSCP_NoDeviceProtocol,
+	.Endpoint0Size          = FIXED_CONTROL_ENDPOINT_SIZE,
+	.VendorID               = 0x04D8,  // Microchip VID
+	.ProductID              = 0xEBD6,  // Microchip sublicense PID
+	.ReleaseNumber          = VERSION_BCD(4,1,3),  // Update this with each revision
 	.ManufacturerStrIndex   = STRING_ID_Manufacturer,
 	.ProductStrIndex        = STRING_ID_Product,
 	.SerialNumStrIndex      = NO_DESCRIPTOR,
@@ -362,7 +410,15 @@ uint16_t CALLBACK_USB_GetDescriptor(const uint16_t wValue, const uint16_t wIndex
 
 	switch (DescriptorType) {
 		case DTYPE_Device:
-			Address = &DeviceDescriptor;
+			if (thisController == NES) {
+				Address = &NESDeviceDescriptor;
+			} else if (thisController == SNES) {
+				Address = &SNESDeviceDescriptor;
+			} else if (thisController == N64) {
+				Address = &N64DeviceDescriptor;
+			} else if (thisController == GC) {
+				Address = &GCDeviceDescriptor;
+			}
 			Size = sizeof(USB_Descriptor_Device_t);
 			break;
 		case DTYPE_Configuration:
