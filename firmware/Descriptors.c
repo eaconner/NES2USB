@@ -46,8 +46,6 @@ const USB_Descriptor_HIDReport_Datatype_t PROGMEM SNESJoystickReport[] = {
 			HID_RI_USAGE(8, 0x31), /* Usage Y */
 			HID_RI_LOGICAL_MINIMUM(8, -100),
 			HID_RI_LOGICAL_MAXIMUM(8, 100),
-			HID_RI_PHYSICAL_MINIMUM(8, -1),
-			HID_RI_PHYSICAL_MAXIMUM(8, 1),
 			HID_RI_REPORT_SIZE(8, 0x08),
             HID_RI_REPORT_COUNT(8, 0x02),
 			HID_RI_INPUT(8, HID_IOF_DATA | HID_IOF_VARIABLE | HID_IOF_ABSOLUTE),
@@ -94,7 +92,8 @@ const USB_Descriptor_HIDReport_Datatype_t PROGMEM GCJoystickReport[] = {
 	HID_RI_USAGE_PAGE(8, 0x01), /* Generic Desktop */
 	HID_RI_USAGE(8, 0x04), /* Joystick */
 	HID_RI_COLLECTION(8, 0x01), /* Application */
-        HID_RI_COLLECTION(8, 0x02), /* Physical */
+        HID_RI_USAGE(8, 0x01), /* Pointer */
+        HID_RI_COLLECTION(8, 0x00), /* Physical */
             HID_RI_USAGE_PAGE(8, 0x09), /* Button */
             HID_RI_LOGICAL_MINIMUM(8, 0x00),
             HID_RI_LOGICAL_MAXIMUM(8, 0x01),
@@ -109,30 +108,30 @@ const USB_Descriptor_HIDReport_Datatype_t PROGMEM GCJoystickReport[] = {
             HID_RI_USAGE_PAGE(8, 0x01), /* Generic Desktop */
             HID_RI_USAGE(8, 0x30), /* Usage X */
 			HID_RI_USAGE(8, 0x31), /* Usage Y */
-            HID_RI_LOGICAL_MINIMUM(8, -100),
-    		HID_RI_LOGICAL_MAXIMUM(8, 100),
+            HID_RI_LOGICAL_MINIMUM(8, -128),
+            HID_RI_LOGICAL_MAXIMUM(8, 127),
             HID_RI_REPORT_SIZE(8, 0x08),
             HID_RI_REPORT_COUNT(8, 0x02),
 			HID_RI_INPUT(8, HID_IOF_DATA | HID_IOF_VARIABLE | HID_IOF_ABSOLUTE),
             HID_RI_USAGE_PAGE(8, 0x01), /* Generic Desktop */
             HID_RI_USAGE(8, 0x32), /* Usage Z */
             HID_RI_LOGICAL_MINIMUM(8, 0),
-    		HID_RI_LOGICAL_MAXIMUM(8, 100),
+            HID_RI_LOGICAL_MAXIMUM(8, 255),
             HID_RI_REPORT_SIZE(8, 0x08),
             HID_RI_REPORT_COUNT(8, 0x01),
 			HID_RI_INPUT(8, HID_IOF_DATA | HID_IOF_VARIABLE | HID_IOF_ABSOLUTE),
             HID_RI_USAGE_PAGE(8, 0x01), /* Generic Desktop */
             HID_RI_USAGE(8, 0x33), /* Usage Rx */
             HID_RI_USAGE(8, 0x34), /* Usage Ry */
-            HID_RI_LOGICAL_MINIMUM(8, -100),
-    		HID_RI_LOGICAL_MAXIMUM(8, 100),
+            HID_RI_LOGICAL_MINIMUM(8, -128),
+            HID_RI_LOGICAL_MAXIMUM(8, 127),
             HID_RI_REPORT_SIZE(8, 0x08),
             HID_RI_REPORT_COUNT(8, 0x02),
 			HID_RI_INPUT(8, HID_IOF_DATA | HID_IOF_VARIABLE | HID_IOF_ABSOLUTE),
             HID_RI_USAGE_PAGE(8, 0x01), /* Generic Desktop */
             HID_RI_USAGE(8, 0x35), /* Usage Rz */
             HID_RI_LOGICAL_MINIMUM(8, 0),
-    		HID_RI_LOGICAL_MAXIMUM(8, 100),
+            HID_RI_LOGICAL_MAXIMUM(8, 255),
             HID_RI_REPORT_SIZE(8, 0x08),
             HID_RI_REPORT_COUNT(8, 0x01),
 			HID_RI_INPUT(8, HID_IOF_DATA | HID_IOF_VARIABLE | HID_IOF_ABSOLUTE),
