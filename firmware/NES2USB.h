@@ -74,8 +74,8 @@
 		uint8_t AR;
 	} USB_JoystickReport_Data_t;
 
-	uint8_t dataSize;
-	uint8_t rawData[65];
+	extern uint8_t dataSize;
+	extern uint8_t rawData[80];
 
 	/* Function Prototypes: */
 	void SetupHardware(void);
@@ -91,5 +91,5 @@
 	void Controller_Init(void);
 	uint64_t Controller_Status(void);
 	void N64_send(uint8_t *buffer, uint8_t length);
-	void N64_get(uint8_t bitcount);
+	bool N64_get(uint8_t bitcount);
 #endif

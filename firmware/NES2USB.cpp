@@ -1,5 +1,58 @@
 #include "NES2USB.h"
 
+extern "C" {
+controllerType thisController;
+}
+
+uint8_t dataSize;
+uint8_t rawData[80];
+
+static uint8_t GCOriginX = 0x80;
+static uint8_t GCOriginY = 0x80;
+static uint8_t GCOriginCX = 0x80;
+static uint8_t GCOriginCY = 0x80;
+
+static uint8_t ReadRawByte(const uint8_t FirstBit) {
+	uint8_t Value = 0;
+
+	for (uint8_t i = 0; i < 8; i++) {
+		if (rawData[FirstBit + i]) {
+			Value |= (uint8_t)(0x80 >> i);
+		}
+	}
+
+	return Value;
+}
+
+static void WriteRawByte(const uint8_t FirstBit, const uint8_t Value) {
+	for (uint8_t i = 0; i < 8; i++) {
+		rawData[FirstBit + i] = (Value & (uint8_t)(0x80 >> i)) != 0;
+	}
+}
+
+static void SetNeutralRawData(void) {
+	memset(rawData, 0, sizeof(rawData));
+
+	if (thisController == GC) {
+		WriteRawByte(16, GCOriginX);
+		WriteRawByte(24, GCOriginY);
+		WriteRawByte(32, GCOriginCX);
+		WriteRawByte(40, GCOriginCY);
+	}
+}
+
+static int8_t CenterGameCubeAxis(const uint8_t Value, const uint8_t Origin) {
+	int16_t CenteredValue = (int16_t)Value - Origin;
+
+	if (CenteredValue < -128) {
+		CenteredValue = -128;
+	} else if (CenteredValue > 127) {
+		CenteredValue = 127;
+	}
+
+	return (int8_t)CenteredValue;
+}
+
 int main(void) {
 	SetupHardware();
 
@@ -33,17 +86,20 @@ void EVENT_USB_Device_Disconnect(void) {
 }
 
 void EVENT_USB_Device_ConfigurationChanged(void) {
-	bool ConfigSuccess = true;
-
 	/* Setup HID Report Endpoint */
-	ConfigSuccess &= Endpoint_ConfigureEndpoint(NES2USB_EPADDR, EP_TYPE_INTERRUPT, NES2USB_EPSIZE, 1);
+	if (!Endpoint_ConfigureEndpoint(NES2USB_EPADDR, EP_TYPE_INTERRUPT, NES2USB_EPSIZE, 1)) {
+		USB_DeviceState = DEVICE_STATE_Unattached;
+		USB_Disable();
+	}
 }
 
 void EVENT_USB_Device_ControlRequest(void) {
 	/* Handle HID Class specific requests */
 	switch (USB_ControlRequest.bRequest) {
 		case HID_REQ_GetReport:
-			if (USB_ControlRequest.bmRequestType == (REQDIR_DEVICETOHOST | REQTYPE_CLASS | REQREC_INTERFACE)) {
+			if ((USB_ControlRequest.bmRequestType == (REQDIR_DEVICETOHOST | REQTYPE_CLASS | REQREC_INTERFACE)) &&
+				(USB_ControlRequest.wIndex == INTERFACE_ID_Joystick) &&
+				(USB_ControlRequest.wValue == ((HID_REPORT_ITEM_In + 1) << 8))) {
 				USB_JoystickReport_Data_t JoystickReportData;
 
 				/* Create the next HID report to send to the host */
@@ -54,6 +110,8 @@ void EVENT_USB_Device_ControlRequest(void) {
 				/* Write the report data to the control endpoint */
 				Endpoint_Write_Control_Stream_LE(&JoystickReportData, sizeof(JoystickReportData));
 				Endpoint_ClearOUT();
+			} else {
+				Endpoint_StallTransaction();
 			}
 
 			break;
@@ -61,7 +119,8 @@ void EVENT_USB_Device_ControlRequest(void) {
 }
 
 bool GetNextReport(USB_JoystickReport_Data_t* const ReportData) {
-	uint64_t Prev_Status = 0;
+	static uint64_t Prev_Status = 0;
+	static bool HasPreviousStatus = false;
     uint64_t Status = Controller_Status();
 	bool InputChanged = false;
 
@@ -201,16 +260,11 @@ bool GetNextReport(USB_JoystickReport_Data_t* const ReportData) {
 			ReportData->Buttons |= (1 << 13);
 		}
 
-        int8_t tempX = 0;
-        int8_t tempY = 0;
+        uint8_t tempX = ReadRawByte(16);
+        uint8_t tempY = ReadRawByte(24);
 
-        for (int i = 0; i < 8; i++) {
-			tempX |= rawData[16+i] ? (0x80 >> i) : 0;
-			tempY |= rawData[24+i] ? (0x80 >> i) : 0;
-        }
-
-        ReportData->X = tempX;
-        ReportData->Y = tempY;
+        ReportData->X = tempX < 0x80 ? tempX : (int16_t)tempX - 0x100;
+        ReportData->Y = tempY < 0x80 ? tempY : (int16_t)tempY - 0x100;
 	} else if (thisController == GC) {
         if (rawData[GC_A_BTN]) {
 			ReportData->Buttons |= (1 << 0);
@@ -260,31 +314,20 @@ bool GetNextReport(USB_JoystickReport_Data_t* const ReportData) {
 			ReportData->Buttons |= (1 << 11);
 		}
 
-        int8_t tempX = 0;
-        int8_t tempY = 0;
-        int8_t tempCX = 0;
-        int8_t tempCY = 0;
-
-        for (int i = 0; i < 8; i++) {
-            tempX |= rawData[16+i] ? (0x80 >> i) : 0;
-            tempY |= rawData[24+i] ? (0x80 >> i) : 0;
-            tempCX |= rawData[32+i] ? (0x80 >> i) : 0;
-            tempCY |= rawData[40+i] ? (0x80 >> i) : 0;
-            ReportData->AL |= rawData[48+i] ? (0x80 >> i) : 0;
-            ReportData->AR |= rawData[56+i] ? (0x80 >> i) : 0;
-        }
-
-        ReportData->X = tempX - 0x80;
-        ReportData->Y = tempY - 0x80;
-        ReportData->CX = tempCX - 0x80;
-        ReportData->CY = tempCY - 0x80;
+		ReportData->X = CenterGameCubeAxis(ReadRawByte(16), GCOriginX);
+		ReportData->Y = CenterGameCubeAxis(ReadRawByte(24), GCOriginY);
+		ReportData->CX = CenterGameCubeAxis(ReadRawByte(32), GCOriginCX);
+		ReportData->CY = CenterGameCubeAxis(ReadRawByte(40), GCOriginCY);
+		ReportData->AL = ReadRawByte(48);
+		ReportData->AR = ReadRawByte(56);
     }
 
 	/* Check if the new report is different to the previous report */
-	InputChanged = (uint64_t)(Prev_Status ^ Status);
+    InputChanged = !HasPreviousStatus || (Prev_Status != Status);
 
 	/* Save the current joystick status for later comparison */
 	Prev_Status = Status;
+    HasPreviousStatus = true;
 
 	/* Return whether the new report is different to the previous report or not */
 	return InputChanged;
@@ -351,20 +394,27 @@ void Controller_Init(void) {
 		case 0:  // GC
 			dataSize = 64;
 			thisController = GC;
-            cli();  // Disable interrupts
+			{
+				uint8_t SavedSREG = SREG;
+				cli();
 
-            /* Get ID */
-            uint8_t gcCMD1[] = {0x00};
-            N64_send(gcCMD1, 1);
+				/* Get ID */
+				uint8_t gcCMD1[] = {0x00};
+				N64_send(gcCMD1, 1);
+				N64_get(24);
 
-            /* Get Origins */
-            uint8_t gcCMD2[] = {0x41, 0x00, 0x00};
-            N64_send(gcCMD2, 3);
+				/* Get the controller's stick origins */
+				uint8_t gcCMD2[] = {0x41};
+				N64_send(gcCMD2, 1);
+				if (N64_get(80)) {
+					GCOriginX = ReadRawByte(16);
+					GCOriginY = ReadRawByte(24);
+					GCOriginCX = ReadRawByte(32);
+					GCOriginCY = ReadRawByte(40);
+				}
 
-            /* Calibrate */
-            uint8_t gcCMD3[] = {0x42, 0x00, 0x00};
-            N64_send(gcCMD3, 3);
-			sei();  // Enable interrupts
+				SREG = SavedSREG;
+			}
 			break;
 	}
 }
@@ -383,7 +433,7 @@ uint64_t Controller_Status(void) {
 			asm volatile ("nop\nnop\nnop\nnop\nnop\n");
 
 			for (int i = 0; i < dataSize; i++) {
-				value |= READ(DATA) << i;
+				value |= (uint64_t)READ(DATA) << i;
 				HIGH(CLOCK);
 				asm volatile ("nop\nnop\nnop\nnop\nnop\n");
 				LOW(CLOCK);
@@ -391,17 +441,31 @@ uint64_t Controller_Status(void) {
 			}
 			break;
 		case N64:
-			cli();  // Disable interrupts
-			N64_send(n64CMD, 1);
-			N64_get(32);
-			sei();  // Enable interrupts
+			{
+				uint8_t SavedSREG = SREG;
+				cli();
+				N64_send(n64CMD, 1);
+				if (N64_get(32)) {
+					for (uint8_t i = 0; i < dataSize; i++) {
+						value |= (uint64_t)rawData[i] << i;
+					}
+				}
+				SREG = SavedSREG;
+			}
 			break;
 		case GC:
-			cli();  // Disable interrupts
-            N64_send(gcCMD, 3);
-			N64_get(64);
-			sei();  // Enable interrupts
-            break;
+			{
+				uint8_t SavedSREG = SREG;
+				cli();
+				N64_send(gcCMD, 3);
+				if (N64_get(64)) {
+					for (uint8_t i = 0; i < dataSize; i++) {
+						value |= (uint64_t)rawData[i] << i;
+					}
+				}
+				SREG = SavedSREG;
+			}
+			break;
 	}
 
 	return value;
@@ -523,11 +587,8 @@ void N64_send(uint8_t *buffer, uint8_t length) {
 	INPUT(DATA);
 }
 
-void N64_get(uint8_t bitcount) {
-	// listen for the expected 8 bytes of data back from the controller and
-	// blast it out to the rawData array, one bit per byte for extra speed.
-	// Afterwards, call translate_raw_data() to interpret the raw data and pack
-	// it into the N64_status struct.
+bool N64_get(uint8_t bitcount) {
+	// Store each received bit separately so report fields can be decoded directly.
 	asm volatile (";Starting to listen");
 	uint8_t timeout;
 	uint8_t *bitbin = rawData;
@@ -538,7 +599,10 @@ read_loop:
 	timeout = 0x3f;
 	// wait for line to go low
 	while (READ(DATA)) {
-		if (!--timeout) return;
+		if (!--timeout) {
+			SetNeutralRawData();
+			return false;
+		}
 	}
 
 	// wait approx 2us and poll the line
@@ -554,14 +618,19 @@ read_loop:
 	*bitbin = READ(DATA);
 	++bitbin;
 	--bitcount;
-	if (bitcount == 0) return;
+	if (bitcount == 0) return true;
 
 	// wait for line to go high again
 	// it may already be high, so this should just drop through
 	timeout = 0x3f;
 	while (!READ(DATA)) {
-		if (!--timeout) return;
+		if (!--timeout) {
+			SetNeutralRawData();
+			return false;
+		}
 	}
 
 	goto read_loop;
+
+	return false;
 }

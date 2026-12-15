@@ -32,5 +32,11 @@
     		GC
     	} controllerType;
 
-    	controllerType thisController;
+#ifdef __cplusplus
+extern "C" {
+#endif
+extern controllerType thisController;
+#ifdef __cplusplus
+}
+#endif
 #endif
