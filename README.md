@@ -1,42 +1,72 @@
 # NES2USB
 
-Upgrade your NES, SNES, N64 or GameCube controller to USB. Can be put inside the controller, or build real NES/SNES/N64/GC ports onto your computer. Works with standard controllers (original, Max, dogbone, Advantage, etc), does not work with peripherals (Zapper, FourScore, etc).
+A USB adapter that lets you use classic NES, SNES, N64, and GameCube controllers on modern PCs.
 
-![](https://ericconner.net/user/pages/blog/s-nes2usb/IMG_5787.jpg)
-![](https://ericconner.net/user/pages/blog/s-nes2usb/IMG_5789.jpg)
-![](https://ericconner.net/user/pages/blog/s-nes2usb/IMG_5791.jpg)
-![](https://ericconner.net/user/pages/blog/s-nes2usb/IMG_5793.jpg)
-![](https://ericconner.net/user/pages/blog/s-nes2usb/IMG_5794.jpg)
+The adapter converts the signals from standard retro controllers to USB input that your computer can recognize. It can be installed directly inside a controller housing, or you can build dedicated retro-port adapters for your desk setup.
 
-ATmega8U2 Fusebits - Low: 0xFF, High: 0xDF, Extended: 0xFC
+## Compatibility
 
-# Wiring #
+**Compatible controllers:** Original NES, SNES, N64, and GameCube controllers, plus third-party controllers like the RetroBit Max controller, Sega dogbone, Hori Advantage, and other standard controllers.
 
-## NES ##
-GND: Brown
-DATA: Yellow
-CLK: Red
-LATCH: Orange
-3V3: White
+**Not compatible:** Specialized peripherals like the Zapper light gun, FourScore multi-tap adapters, etc.
 
-## SNES ##
-GND: Brown
-DATA: Red
-CLK: Yellow
-LATCH: Orange
-3V3: White
+## Hardware Requirements
 
-## N64 ##
-GND: Black
-DATA: White
-CLK: N/C
-LATCH: N/C
-3V3: Red
+### Microcontroller Programming
 
-## GameCube ##
-**Note: Yellow, White & Black wires are unused.**
-GND: Green
-DATA: Red
-CLK: N/C
-LATCH: N/C
-3V3: Blue
+To program the ATmega8U2 microcontroller on the adapter board, you'll need to set the following fuse bits:
+
+- **Low fuse:** 0xFF
+- **High fuse:** 0xDF  
+- **Extended fuse:** 0xFC
+
+## Wiring
+
+### NES Controller
+
+| Pin | Wire Color |
+|-----|------------|
+| GND | Brown      |
+| DATA| Yellow     |
+| CLK | Red        |
+| LATCH| Orange    |
+| 3V3 | White      |
+
+### SNES Controller
+
+| Pin | Wire Color |
+|-----|------------|
+| GND | Brown      |
+| DATA| Red        |
+| CLK | Yellow     |
+| LATCH| Orange    |
+| 3V3 | White      |
+
+### N64 Controller
+
+| Pin | Wire Color |
+|-----|------------|
+| GND | Black      |
+| DATA| White      |
+| CLK | N/C        |
+| LATCH| N/C       |
+| 3V3 | Red        |
+
+### GameCube Controller
+
+**Note:** Yellow, White & Black wires are not used.
+
+| Pin | Wire Color |
+|-----|------------|
+| GND | Green      |
+| DATA| Red        |
+| CLK | N/C        |
+| LATCH| N/C       |
+| 3V3 | Blue       |
+
+## Project Files
+
+This repository includes:
+
+- **Firmware:** Source code and compiled binaries for the microcontroller
+- **Hardware:** Design files and documentation for the adapter
