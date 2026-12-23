@@ -70,3 +70,14 @@ This repository includes:
 
 - **Firmware:** Source code and compiled binaries for the microcontroller
 - **Hardware:** Design files and documentation for the adapter
+
+## License
+
+This project is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+You are free to use, modify, and share it for personal, hobby, research, and other
+noncommercial purposes. **Selling this project, pre-flashed units, or products or
+services based on it is not permitted** without separate written permission from the
+copyright holder. See the [LICENSE](LICENSE) file for full terms.
+
+The bundled LUFA library remains governed by its own license; see the notes in the
+LICENSE file.
