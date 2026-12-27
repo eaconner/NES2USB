@@ -89,6 +89,12 @@ You'll need the following tools installed:
 - **avrdude** (optional) — for flashing via command line
 - **FLIP** (optional) — AtmelFLIP utility for flashing
 
+**Note:** The LUFA library is included as a git submodule. After cloning the repository, initialize the submodule:
+
+```bash
+git submodule update --init --recursive
+```
+
 ### Build Commands
 
 Run `make` in the `firmware/` directory to build the firmware.
@@ -148,5 +154,4 @@ noncommercial purposes. **Selling this project, pre-flashed units, or products o
 services based on it is not permitted** without separate written permission from the
 copyright holder. See the [LICENSE](LICENSE) file for full terms.
 
-The bundled LUFA library remains governed by its own license; see the notes in the
-LICENSE file.
+The LUFA library is included as a git submodule and remains governed by its own license.

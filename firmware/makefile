@@ -5,7 +5,7 @@ F_USB        = $(F_CPU)
 OPTIMIZATION = s
 TARGET       = NES2USB
 SRC          = $(TARGET).cpp Descriptors.c $(LUFA_SRC_USB)
-LUFA_PATH    = LUFA
+LUFA_PATH    = LUFA/LUFA
 
 # Version management — read from VERSION file at repo root
 VERSION_FILE := $(LUFA_PATH)/../../VERSION
