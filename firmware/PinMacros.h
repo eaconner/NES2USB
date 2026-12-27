@@ -19,8 +19,8 @@
     	#define READ(pin)	_GET(PIN,pin)
 
 	/* ATMega8u2 */
-    	#define JMP1	D,6  // N64; If JMP1 & JMP2 then use GC settings
-        #define JMP2	D,4  // SNES; If no jumpers then use NES settings
+    	#define JMP1	D,6  // SNES; If JMP1 & JMP2 then use GC settings
+        #define JMP2	D,4  // N64; If no jumpers then use NES settings
     	#define DATA	B,5  // Data
     	#define CLOCK	D,1  // Clock
     	#define LATCH	D,0  // Latch
