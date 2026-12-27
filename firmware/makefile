@@ -6,7 +6,18 @@ OPTIMIZATION = s
 TARGET       = NES2USB
 SRC          = $(TARGET).cpp Descriptors.c $(LUFA_SRC_USB)
 LUFA_PATH    = LUFA
-CC_FLAGS     = -DUSE_LUFA_CONFIG_HEADER -IConfig/ -DMCU=$(MCU)
+
+# Version management — read from VERSION file at repo root
+VERSION_FILE := $(LUFA_PATH)/../../VERSION
+VERSION      := $(shell cat $(VERSION_FILE) 2>/dev/null || echo "0.0.0")
+VERSION_MAJOR := $(word 1,$(subst ., ,$(VERSION)))
+VERSION_MINOR := $(word 2,$(subst ., ,$(VERSION)))
+VERSION_PATCH := $(word 3,$(subst ., ,$(VERSION)))
+
+CC_FLAGS     = -DUSE_LUFA_CONFIG_HEADER -IConfig/ -DMCU=$(MCU) \
+              -DVERSION_MAJOR=$(VERSION_MAJOR) \
+              -DVERSION_MINOR=$(VERSION_MINOR) \
+              -DVERSION_PATCH=$(VERSION_PATCH)
 LD_FLAGS     =
 
 # Default target

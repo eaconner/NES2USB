@@ -13,7 +13,7 @@
 		.Endpoint0Size           = FIXED_CONTROL_ENDPOINT_SIZE, \
 		.VendorID               = 0x04D8, \
 		.ProductID              = (pid), \
-		.ReleaseNumber           = VERSION_BCD(4,1,3), \
+		.ReleaseNumber           = VERSION_BCD(VERSION_MAJOR,VERSION_MINOR,VERSION_PATCH), \
 		.ManufacturerStrIndex   = STRING_ID_Manufacturer, \
 		.ProductStrIndex         = STRING_ID_Product, \
 		.SerialNumStrIndex       = NO_DESCRIPTOR, \
