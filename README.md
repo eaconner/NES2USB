@@ -20,6 +20,19 @@ To program the ATmega8U2 microcontroller on the adapter board, you'll need to se
 - **High fuse:** 0xDF  
 - **Extended fuse:** 0xFC
 
+## Controller Selection
+
+The adapter supports four controller protocols (NES, SNES, N64, GameCube), selected by two jumper pins on the PCB:
+
+| JMP1 | JMP2 | Controller Protocol |
+|------|------|-------------------|
+| Open | Open | NES |
+| Shorted | Open | SNES |
+| Open | Shorted | N64 |
+| Shorted | Shorted | GameCube |
+
+The firmware reads these pins at startup to determine which protocol to use.
+
 ## Wiring
 
 ### NES Controller
@@ -63,6 +76,62 @@ To program the ATmega8U2 microcontroller on the adapter board, you'll need to se
 | CLK | N/C        |
 | LATCH| N/C       |
 | 3V3 | Blue       |
+
+## Building the Firmware
+
+### Prerequisites
+
+You'll need the following tools installed:
+
+- **avr-gcc** — AVR GCC compiler (version 9.5.0 or later recommended)
+- **avr-libc** — AVR C library
+- **make** — build system
+- **avrdude** (optional) — for flashing via command line
+- **FLIP** (optional) — AtmelFLIP utility for flashing
+
+### Build Commands
+
+Run `make` in the `firmware/` directory to build the firmware.
+
+**Note:** The default `make` target runs `clean` at the end, which deletes the output files. To keep the build artifacts, use specific targets:
+
+- `make hex` — build only the HEX file
+- `make elf` — build only the ELF file
+- `make bin` — build only the binary file
+
+The output files are placed in the `firmware/bin/` directory.
+
+## Flashing the Firmware
+
+### Using avrdude
+
+If you have avrdude installed, you can flash the firmware with:
+
+```bash
+make avrdude
+```
+
+Or manually with your preferred programmer:
+
+```bash
+avrdude -c <programmer> -p m8u2 -U flash:w:bin/atmega8u2-NES2USB.hex:i
+```
+
+### Using FLIP
+
+If you have Atmel's FLIP installed, you can flash with:
+
+```bash
+make flip
+```
+
+### Using DFU
+
+If your setup supports DFU (Device Firmware Upgrade), you can flash with:
+
+```bash
+make dfu
+```
 
 ## Project Files
 
