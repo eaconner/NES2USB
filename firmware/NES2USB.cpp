@@ -119,7 +119,7 @@ void EVENT_USB_Device_ControlRequest(void) {
 }
 
 void GetNextReport(USB_JoystickReport_Data_t* const ReportData) {
-    uint64_t Status = Controller_Status();
+	uint64_t Status = Controller_Status();
 
 	/* Clear the report contents */
 	memset(ReportData, 0, sizeof(USB_JoystickReport_Data_t));
@@ -257,57 +257,57 @@ void GetNextReport(USB_JoystickReport_Data_t* const ReportData) {
 			ReportData->Buttons |= (1 << 13);
 		}
 
-        uint8_t tempX = ReadRawByte(16);
-        uint8_t tempY = ReadRawByte(24);
+		uint8_t tempX = ReadRawByte(16);
+		uint8_t tempY = ReadRawByte(24);
 
-        ReportData->X = tempX < 0x80 ? tempX : (int16_t)tempX - 0x100;
-        ReportData->Y = tempY < 0x80 ? tempY : (int16_t)tempY - 0x100;
+		ReportData->X = tempX < 0x80 ? tempX : (int16_t)tempX - 0x100;
+		ReportData->Y = tempY < 0x80 ? tempY : (int16_t)tempY - 0x100;
 	} else if (thisController == GC) {
-        if (rawData[GC_A_BTN]) {
+		if (rawData[GC_A_BTN]) {
 			ReportData->Buttons |= (1 << 0);
 		}
 
-        if (rawData[GC_B_BTN]) {
+		if (rawData[GC_B_BTN]) {
 			ReportData->Buttons |= (1 << 1);
 		}
 
-        if (rawData[GC_L_BTN]) {
+		if (rawData[GC_L_BTN]) {
 			ReportData->Buttons |= (1 << 2);
 		}
 
-        if (rawData[GC_R_BTN]) {
+		if (rawData[GC_R_BTN]) {
 			ReportData->Buttons |= (1 << 3);
 		}
 
-        if (rawData[GC_X_BTN]) {
+		if (rawData[GC_X_BTN]) {
 			ReportData->Buttons |= (1 << 4);
 		}
 
-        if (rawData[GC_Y_BTN]) {
+		if (rawData[GC_Y_BTN]) {
 			ReportData->Buttons |= (1 << 5);
 		}
 
-        if (rawData[GC_Z_BTN]) {
+		if (rawData[GC_Z_BTN]) {
 			ReportData->Buttons |= (1 << 6);
 		}
 
-        if (rawData[GC_START_BTN]) {
+		if (rawData[GC_START_BTN]) {
 			ReportData->Buttons |= (1 << 7);
 		}
 
-        if (rawData[GC_D_UP]) {
+		if (rawData[GC_D_UP]) {
 			ReportData->Buttons |= (1 << 8);
 		}
 
-        if (rawData[GC_D_DOWN]) {
+		if (rawData[GC_D_DOWN]) {
 			ReportData->Buttons |= (1 << 9);
 		}
 
-        if (rawData[GC_D_LEFT]) {
+		if (rawData[GC_D_LEFT]) {
 			ReportData->Buttons |= (1 << 10);
 		}
 
-        if (rawData[GC_D_RIGHT]) {
+		if (rawData[GC_D_RIGHT]) {
 			ReportData->Buttons |= (1 << 11);
 		}
 
@@ -317,7 +317,7 @@ void GetNextReport(USB_JoystickReport_Data_t* const ReportData) {
 		ReportData->CY = CenterGameCubeAxis(ReadRawByte(40), GCOriginCY);
 		ReportData->AL = ReadRawByte(48);
 		ReportData->AR = ReadRawByte(56);
-    }
+	}
 }
 
 void HID_Task(void) {
@@ -366,11 +366,11 @@ void Controller_Init(void) {
 	uint8_t jumpers = (READ(JMP2) << 1) + READ(JMP1);
 
 	switch (jumpers) {
-		case 3:  // NES
+		case 3:	 // NES
 			dataSize = 8;
 			thisController = NES;
 			break;
-		case 2:  // SNES
+		case 2:	 // SNES
 			dataSize = 16;
 			thisController = SNES;
 			break;
@@ -378,7 +378,7 @@ void Controller_Init(void) {
 			dataSize = 32;
 			thisController = N64;
 			break;
-		case 0:  // GC
+		case 0:	 // GC
 			dataSize = 64;
 			thisController = GC;
 			{
@@ -409,7 +409,7 @@ void Controller_Init(void) {
 uint64_t Controller_Status(void) {
 	uint64_t value = 0;
 	uint8_t n64CMD[] = {0x01};
-    uint8_t gcCMD[] = {0x40, 0x03, 0x02};
+	uint8_t gcCMD[] = {0x40, 0x03, 0x02};
 
 	switch (thisController) {
 		case NES:
