@@ -118,11 +118,8 @@ void EVENT_USB_Device_ControlRequest(void) {
 	}
 }
 
-bool GetNextReport(USB_JoystickReport_Data_t* const ReportData) {
-	static uint64_t Prev_Status = 0;
-	static bool HasPreviousStatus = false;
+void GetNextReport(USB_JoystickReport_Data_t* const ReportData) {
     uint64_t Status = Controller_Status();
-	bool InputChanged = false;
 
 	/* Clear the report contents */
 	memset(ReportData, 0, sizeof(USB_JoystickReport_Data_t));
@@ -321,16 +318,6 @@ bool GetNextReport(USB_JoystickReport_Data_t* const ReportData) {
 		ReportData->AL = ReadRawByte(48);
 		ReportData->AR = ReadRawByte(56);
     }
-
-	/* Check if the new report is different to the previous report */
-    InputChanged = !HasPreviousStatus || (Prev_Status != Status);
-
-	/* Save the current joystick status for later comparison */
-	Prev_Status = Status;
-    HasPreviousStatus = true;
-
-	/* Return whether the new report is different to the previous report or not */
-	return InputChanged;
 }
 
 void HID_Task(void) {

@@ -86,7 +86,7 @@
 	void EVENT_USB_Device_ConfigurationChanged(void);
 	void EVENT_USB_Device_ControlRequest(void);
 
-	bool GetNextReport(USB_JoystickReport_Data_t* const ReportData);
+	void GetNextReport(USB_JoystickReport_Data_t* const ReportData);
 
 	void Controller_Init(void);
 	uint64_t Controller_Status(void);
