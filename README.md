@@ -1,5 +1,7 @@
 # NES2USB
 
+![NES2USB adapter](docs/img/nescontroller.png)
+
 A USB adapter that lets you use classic NES, SNES, N64, and GameCube controllers on modern PCs.
 
 The adapter converts the signals from standard retro controllers to USB input that your computer can recognize. It can be installed directly inside a controller housing, or you can build dedicated retro-port adapters for your desk setup.
