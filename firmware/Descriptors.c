@@ -1,5 +1,63 @@
 #include "Descriptors.h"
 
+/* Descriptor generator macros. The four supported controllers share identical descriptor
+ * structure; only the Product ID (device descriptor) and the report descriptor it points
+ * at (configuration descriptor) differ, so both are parameterized here rather than repeated. */
+#define DEVICE_DESC(pid) \
+	{ \
+		.Header                 = {.Size = sizeof(USB_Descriptor_Device_t), .Type = DTYPE_Device}, \
+		.USBSpecification       = VERSION_BCD(1,1,0), \
+		.Class                  = USB_CSCP_NoDeviceClass, \
+		.SubClass               = USB_CSCP_NoDeviceSubclass, \
+		.Protocol               = USB_CSCP_NoDeviceProtocol, \
+		.Endpoint0Size           = FIXED_CONTROL_ENDPOINT_SIZE, \
+		.VendorID               = 0x04D8, \
+		.ProductID              = (pid), \
+		.ReleaseNumber           = VERSION_BCD(4,1,3), \
+		.ManufacturerStrIndex   = STRING_ID_Manufacturer, \
+		.ProductStrIndex         = STRING_ID_Product, \
+		.SerialNumStrIndex       = NO_DESCRIPTOR, \
+		.NumberOfConfigurations = FIXED_NUM_CONFIGURATIONS \
+	}
+
+#define CONFIG_DESC(report) \
+	{ \
+		.Config = { \
+			.Header = {.Size = sizeof(USB_Descriptor_Configuration_Header_t), .Type = DTYPE_Configuration}, \
+			.TotalConfigurationSize = sizeof(USB_Descriptor_Configuration_t), \
+			.TotalInterfaces = 1, \
+			.ConfigurationNumber = 1, \
+			.ConfigurationStrIndex = NO_DESCRIPTOR, \
+			.ConfigAttributes = (USB_CONFIG_ATTR_RESERVED | USB_CONFIG_ATTR_SELFPOWERED), \
+			.MaxPowerConsumption = USB_CONFIG_POWER_MA(100) \
+		}, \
+		.HID_Interface = { \
+			.Header = {.Size = sizeof(USB_Descriptor_Interface_t), .Type = DTYPE_Interface}, \
+			.InterfaceNumber = INTERFACE_ID_Joystick, \
+			.AlternateSetting = 0x00, \
+			.TotalEndpoints = 1, \
+			.Class = HID_CSCP_HIDClass, \
+			.SubClass = HID_CSCP_NonBootSubclass, \
+			.Protocol = HID_CSCP_NonBootProtocol, \
+			.InterfaceStrIndex = NO_DESCRIPTOR \
+		}, \
+		.HID_JoystickHID = { \
+			.Header = {.Size = sizeof(USB_HID_Descriptor_HID_t), .Type = HID_DTYPE_HID}, \
+			.HIDSpec = VERSION_BCD(1,1,1), \
+			.CountryCode = 0x00, \
+			.TotalReportDescriptors = 1, \
+			.HIDReportType = HID_DTYPE_Report, \
+			.HIDReportLength = sizeof(report) \
+		}, \
+		.HID_ReportINEndpoint = { \
+			.Header = {.Size = sizeof(USB_Descriptor_Endpoint_t), .Type = DTYPE_Endpoint}, \
+			.EndpointAddress = NES2USB_EPADDR, \
+			.Attributes = (EP_TYPE_INTERRUPT | ENDPOINT_ATTR_NO_SYNC | ENDPOINT_USAGE_DATA), \
+			.EndpointSize = NES2USB_EPSIZE, \
+			.PollingIntervalMS = 0x05 \
+		} \
+	}
+
 /** HID class report descriptor. This is a special descriptor constructed with values from the
  *  USBIF HID class specification to describe the reports and capabilities of the HID device. This
  *  descriptor is parsed by the host and its contents used to determine what data (and in what encoding)
@@ -42,12 +100,12 @@ const USB_Descriptor_HIDReport_Datatype_t PROGMEM SNESJoystickReport[] = {
 			HID_RI_REPORT_COUNT(8, 0x08), /* Unused Buttons */
 			HID_RI_INPUT(8, HID_IOF_CONSTANT),
 			HID_RI_USAGE_PAGE(8, 0x01), /* Generic Desktop */
-            HID_RI_USAGE(8, 0x30), /* Usage X */
+			HID_RI_USAGE(8, 0x30), /* Usage X */
 			HID_RI_USAGE(8, 0x31), /* Usage Y */
 			HID_RI_LOGICAL_MINIMUM(8, -100),
 			HID_RI_LOGICAL_MAXIMUM(8, 100),
 			HID_RI_REPORT_SIZE(8, 0x08),
-            HID_RI_REPORT_COUNT(8, 0x02),
+			HID_RI_REPORT_COUNT(8, 0x02),
 			HID_RI_INPUT(8, HID_IOF_DATA | HID_IOF_VARIABLE | HID_IOF_ABSOLUTE),
 			HID_RI_REPORT_SIZE(8, 0x08),
 			HID_RI_REPORT_COUNT(8, 0x04), /* Unused Data */
@@ -74,12 +132,12 @@ const USB_Descriptor_HIDReport_Datatype_t PROGMEM N64JoystickReport[] = {
 			HID_RI_REPORT_COUNT(8, 0x02), /* Unused Buttons */
 			HID_RI_INPUT(8, HID_IOF_CONSTANT),
 			HID_RI_USAGE_PAGE(8, 0x01), /* Generic Desktop */
-            HID_RI_USAGE(8, 0x30), /* Usage X */
+			HID_RI_USAGE(8, 0x30), /* Usage X */
 			HID_RI_USAGE(8, 0x31), /* Usage Y */
-            HID_RI_LOGICAL_MINIMUM(8, -100),
-    		HID_RI_LOGICAL_MAXIMUM(8, 100),
-            HID_RI_REPORT_SIZE(8, 0x08),
-            HID_RI_REPORT_COUNT(8, 0x02),
+			HID_RI_LOGICAL_MINIMUM(8, -100),
+			HID_RI_LOGICAL_MAXIMUM(8, 100),
+			HID_RI_REPORT_SIZE(8, 0x08),
+			HID_RI_REPORT_COUNT(8, 0x02),
 			HID_RI_INPUT(8, HID_IOF_DATA | HID_IOF_VARIABLE | HID_IOF_ABSOLUTE),
 			HID_RI_REPORT_SIZE(8, 0x08),
 			HID_RI_REPORT_COUNT(8, 0x04), /* Unused Data */
@@ -92,50 +150,50 @@ const USB_Descriptor_HIDReport_Datatype_t PROGMEM GCJoystickReport[] = {
 	HID_RI_USAGE_PAGE(8, 0x01), /* Generic Desktop */
 	HID_RI_USAGE(8, 0x04), /* Joystick */
 	HID_RI_COLLECTION(8, 0x01), /* Application */
-        HID_RI_USAGE(8, 0x01), /* Pointer */
-        HID_RI_COLLECTION(8, 0x00), /* Physical */
-            HID_RI_USAGE_PAGE(8, 0x09), /* Button */
-            HID_RI_LOGICAL_MINIMUM(8, 0x00),
-            HID_RI_LOGICAL_MAXIMUM(8, 0x01),
-            HID_RI_REPORT_SIZE(8, 0x01),
-            HID_RI_REPORT_COUNT(8, 0x0C),
-            HID_RI_USAGE_MINIMUM(8, 0x01),
-            HID_RI_USAGE_MAXIMUM(8, 0x0C),
-            HID_RI_INPUT(8, HID_IOF_DATA | HID_IOF_VARIABLE | HID_IOF_ABSOLUTE),
-            HID_RI_REPORT_SIZE(8, 0x01),
-            HID_RI_REPORT_COUNT(8, 0x04), /* Unused Buttons */
-            HID_RI_INPUT(8, HID_IOF_CONSTANT),
-            HID_RI_USAGE_PAGE(8, 0x01), /* Generic Desktop */
-            HID_RI_USAGE(8, 0x30), /* Usage X */
+		HID_RI_USAGE(8, 0x01), /* Pointer */
+		HID_RI_COLLECTION(8, 0x00), /* Physical */
+			HID_RI_USAGE_PAGE(8, 0x09), /* Button */
+			HID_RI_LOGICAL_MINIMUM(8, 0x00),
+			HID_RI_LOGICAL_MAXIMUM(8, 0x01),
+			HID_RI_REPORT_SIZE(8, 0x01),
+			HID_RI_REPORT_COUNT(8, 0x0C),
+			HID_RI_USAGE_MINIMUM(8, 0x01),
+			HID_RI_USAGE_MAXIMUM(8, 0x0C),
+			HID_RI_INPUT(8, HID_IOF_DATA | HID_IOF_VARIABLE | HID_IOF_ABSOLUTE),
+			HID_RI_REPORT_SIZE(8, 0x01),
+			HID_RI_REPORT_COUNT(8, 0x04), /* Unused Buttons */
+			HID_RI_INPUT(8, HID_IOF_CONSTANT),
+			HID_RI_USAGE_PAGE(8, 0x01), /* Generic Desktop */
+			HID_RI_USAGE(8, 0x30), /* Usage X */
 			HID_RI_USAGE(8, 0x31), /* Usage Y */
-            HID_RI_LOGICAL_MINIMUM(8, -128),
-            HID_RI_LOGICAL_MAXIMUM(8, 127),
-            HID_RI_REPORT_SIZE(8, 0x08),
-            HID_RI_REPORT_COUNT(8, 0x02),
+			HID_RI_LOGICAL_MINIMUM(8, -128),
+			HID_RI_LOGICAL_MAXIMUM(8, 127),
+			HID_RI_REPORT_SIZE(8, 0x08),
+			HID_RI_REPORT_COUNT(8, 0x02),
 			HID_RI_INPUT(8, HID_IOF_DATA | HID_IOF_VARIABLE | HID_IOF_ABSOLUTE),
-            HID_RI_USAGE_PAGE(8, 0x01), /* Generic Desktop */
-            HID_RI_USAGE(8, 0x32), /* Usage Z */
-            HID_RI_LOGICAL_MINIMUM(8, 0),
-            HID_RI_LOGICAL_MAXIMUM(8, 255),
-            HID_RI_REPORT_SIZE(8, 0x08),
-            HID_RI_REPORT_COUNT(8, 0x01),
+			HID_RI_USAGE_PAGE(8, 0x01), /* Generic Desktop */
+			HID_RI_USAGE(8, 0x32), /* Usage Z */
+			HID_RI_LOGICAL_MINIMUM(8, 0),
+			HID_RI_LOGICAL_MAXIMUM(8, 255),
+			HID_RI_REPORT_SIZE(8, 0x08),
+			HID_RI_REPORT_COUNT(8, 0x01),
 			HID_RI_INPUT(8, HID_IOF_DATA | HID_IOF_VARIABLE | HID_IOF_ABSOLUTE),
-            HID_RI_USAGE_PAGE(8, 0x01), /* Generic Desktop */
-            HID_RI_USAGE(8, 0x33), /* Usage Rx */
-            HID_RI_USAGE(8, 0x34), /* Usage Ry */
-            HID_RI_LOGICAL_MINIMUM(8, -128),
-            HID_RI_LOGICAL_MAXIMUM(8, 127),
-            HID_RI_REPORT_SIZE(8, 0x08),
-            HID_RI_REPORT_COUNT(8, 0x02),
+			HID_RI_USAGE_PAGE(8, 0x01), /* Generic Desktop */
+			HID_RI_USAGE(8, 0x33), /* Usage Rx */
+			HID_RI_USAGE(8, 0x34), /* Usage Ry */
+			HID_RI_LOGICAL_MINIMUM(8, -128),
+			HID_RI_LOGICAL_MAXIMUM(8, 127),
+			HID_RI_REPORT_SIZE(8, 0x08),
+			HID_RI_REPORT_COUNT(8, 0x02),
 			HID_RI_INPUT(8, HID_IOF_DATA | HID_IOF_VARIABLE | HID_IOF_ABSOLUTE),
-            HID_RI_USAGE_PAGE(8, 0x01), /* Generic Desktop */
-            HID_RI_USAGE(8, 0x35), /* Usage Rz */
-            HID_RI_LOGICAL_MINIMUM(8, 0),
-            HID_RI_LOGICAL_MAXIMUM(8, 255),
-            HID_RI_REPORT_SIZE(8, 0x08),
-            HID_RI_REPORT_COUNT(8, 0x01),
+			HID_RI_USAGE_PAGE(8, 0x01), /* Generic Desktop */
+			HID_RI_USAGE(8, 0x35), /* Usage Rz */
+			HID_RI_LOGICAL_MINIMUM(8, 0),
+			HID_RI_LOGICAL_MAXIMUM(8, 255),
+			HID_RI_REPORT_SIZE(8, 0x08),
+			HID_RI_REPORT_COUNT(8, 0x01),
 			HID_RI_INPUT(8, HID_IOF_DATA | HID_IOF_VARIABLE | HID_IOF_ABSOLUTE),
-        HID_RI_END_COLLECTION(0),
+		HID_RI_END_COLLECTION(0),
 	HID_RI_END_COLLECTION(0),
 };
 
@@ -144,234 +202,20 @@ const USB_Descriptor_HIDReport_Datatype_t PROGMEM GCJoystickReport[] = {
  *  number of device configurations. The descriptor is read out by the USB host when the enumeration
  *  process begins.
  */
-const USB_Descriptor_Device_t PROGMEM NESDeviceDescriptor = {
-	.Header                 = {.Size = sizeof(USB_Descriptor_Device_t), .Type = DTYPE_Device},
-	.USBSpecification       = VERSION_BCD(1,1,0),
-	.Class                  = USB_CSCP_NoDeviceClass,
-	.SubClass               = USB_CSCP_NoDeviceSubclass,
-	.Protocol               = USB_CSCP_NoDeviceProtocol,
-	.Endpoint0Size          = FIXED_CONTROL_ENDPOINT_SIZE,
-	.VendorID               = 0x04D8,  // Microchip VID
-	.ProductID              = 0xEBD3,  // Microchip sublicense PID
-	.ReleaseNumber          = VERSION_BCD(4,1,3),  // Update this with each revision
-	.ManufacturerStrIndex   = STRING_ID_Manufacturer,
-	.ProductStrIndex        = STRING_ID_Product,
-	.SerialNumStrIndex      = NO_DESCRIPTOR,
-	.NumberOfConfigurations = FIXED_NUM_CONFIGURATIONS
-};
-
-const USB_Descriptor_Device_t PROGMEM SNESDeviceDescriptor = {
-	.Header                 = {.Size = sizeof(USB_Descriptor_Device_t), .Type = DTYPE_Device},
-	.USBSpecification       = VERSION_BCD(1,1,0),
-	.Class                  = USB_CSCP_NoDeviceClass,
-	.SubClass               = USB_CSCP_NoDeviceSubclass,
-	.Protocol               = USB_CSCP_NoDeviceProtocol,
-	.Endpoint0Size          = FIXED_CONTROL_ENDPOINT_SIZE,
-	.VendorID               = 0x04D8,  // Microchip VID
-	.ProductID              = 0xEBD4,  // Microchip sublicense PID
-	.ReleaseNumber          = VERSION_BCD(4,1,3),  // Update this with each revision
-	.ManufacturerStrIndex   = STRING_ID_Manufacturer,
-	.ProductStrIndex        = STRING_ID_Product,
-	.SerialNumStrIndex      = NO_DESCRIPTOR,
-	.NumberOfConfigurations = FIXED_NUM_CONFIGURATIONS
-};
-
-const USB_Descriptor_Device_t PROGMEM N64DeviceDescriptor = {
-	.Header                 = {.Size = sizeof(USB_Descriptor_Device_t), .Type = DTYPE_Device},
-	.USBSpecification       = VERSION_BCD(1,1,0),
-	.Class                  = USB_CSCP_NoDeviceClass,
-	.SubClass               = USB_CSCP_NoDeviceSubclass,
-	.Protocol               = USB_CSCP_NoDeviceProtocol,
-	.Endpoint0Size          = FIXED_CONTROL_ENDPOINT_SIZE,
-	.VendorID               = 0x04D8,  // Microchip VID
-	.ProductID              = 0xEBD5,  // Microchip sublicense PID
-	.ReleaseNumber          = VERSION_BCD(4,1,3),  // Update this with each revision
-	.ManufacturerStrIndex   = STRING_ID_Manufacturer,
-	.ProductStrIndex        = STRING_ID_Product,
-	.SerialNumStrIndex      = NO_DESCRIPTOR,
-	.NumberOfConfigurations = FIXED_NUM_CONFIGURATIONS
-};
-
-const USB_Descriptor_Device_t PROGMEM GCDeviceDescriptor = {
-	.Header                 = {.Size = sizeof(USB_Descriptor_Device_t), .Type = DTYPE_Device},
-	.USBSpecification       = VERSION_BCD(1,1,0),
-	.Class                  = USB_CSCP_NoDeviceClass,
-	.SubClass               = USB_CSCP_NoDeviceSubclass,
-	.Protocol               = USB_CSCP_NoDeviceProtocol,
-	.Endpoint0Size          = FIXED_CONTROL_ENDPOINT_SIZE,
-	.VendorID               = 0x04D8,  // Microchip VID
-	.ProductID              = 0xEBD6,  // Microchip sublicense PID
-	.ReleaseNumber          = VERSION_BCD(4,1,3),  // Update this with each revision
-	.ManufacturerStrIndex   = STRING_ID_Manufacturer,
-	.ProductStrIndex        = STRING_ID_Product,
-	.SerialNumStrIndex      = NO_DESCRIPTOR,
-	.NumberOfConfigurations = FIXED_NUM_CONFIGURATIONS
-};
+const USB_Descriptor_Device_t PROGMEM NESDeviceDescriptor = DEVICE_DESC(0xEBD3);
+const USB_Descriptor_Device_t PROGMEM SNESDeviceDescriptor = DEVICE_DESC(0xEBD4);
+const USB_Descriptor_Device_t PROGMEM N64DeviceDescriptor = DEVICE_DESC(0xEBD5);
+const USB_Descriptor_Device_t PROGMEM GCDeviceDescriptor  = DEVICE_DESC(0xEBD6);
 
 /** Configuration descriptor structure. This descriptor, located in FLASH memory, describes the usage
  *  of the device in one of its supported configurations, including information about any device interfaces
  *  and endpoints. The descriptor is read out by the USB host during the enumeration process when selecting
  *  a configuration so that the host may correctly communicate with the USB device.
  */
-const USB_Descriptor_Configuration_t PROGMEM NESConfigurationDescriptor = {
-	.Config = {
-		.Header = {.Size = sizeof(USB_Descriptor_Configuration_Header_t), .Type = DTYPE_Configuration},
-		.TotalConfigurationSize = sizeof(USB_Descriptor_Configuration_t),
-		.TotalInterfaces = 1,
-		.ConfigurationNumber = 1,
-		.ConfigurationStrIndex = NO_DESCRIPTOR,
-		.ConfigAttributes = (USB_CONFIG_ATTR_RESERVED | USB_CONFIG_ATTR_SELFPOWERED),
-		.MaxPowerConsumption = USB_CONFIG_POWER_MA(100)
-	},
-
-	.HID_Interface = {
-		.Header = {.Size = sizeof(USB_Descriptor_Interface_t), .Type = DTYPE_Interface},
-		.InterfaceNumber = INTERFACE_ID_Joystick,
-		.AlternateSetting = 0x00,
-		.TotalEndpoints = 1,
-		.Class = HID_CSCP_HIDClass,
-		.SubClass = HID_CSCP_NonBootSubclass,
-		.Protocol = HID_CSCP_NonBootProtocol,
-		.InterfaceStrIndex = NO_DESCRIPTOR
-	},
-
-	.HID_JoystickHID = {
-		.Header = {.Size = sizeof(USB_HID_Descriptor_HID_t), .Type = HID_DTYPE_HID},
-		.HIDSpec = VERSION_BCD(1,1,1),
-		.CountryCode = 0x00,
-		.TotalReportDescriptors = 1,
-		.HIDReportType = HID_DTYPE_Report,
-		.HIDReportLength = sizeof(NESJoystickReport)
-	},
-
-	.HID_ReportINEndpoint = {
-		.Header = {.Size = sizeof(USB_Descriptor_Endpoint_t), .Type = DTYPE_Endpoint},
-		.EndpointAddress = NES2USB_EPADDR,
-		.Attributes = (EP_TYPE_INTERRUPT | ENDPOINT_ATTR_NO_SYNC | ENDPOINT_USAGE_DATA),
-		.EndpointSize = NES2USB_EPSIZE,
-		.PollingIntervalMS = 0x05
-	}
-};
-
-const USB_Descriptor_Configuration_t PROGMEM SNESConfigurationDescriptor = {
-	.Config = {
-		.Header = {.Size = sizeof(USB_Descriptor_Configuration_Header_t), .Type = DTYPE_Configuration},
-		.TotalConfigurationSize = sizeof(USB_Descriptor_Configuration_t),
-		.TotalInterfaces = 1,
-		.ConfigurationNumber = 1,
-		.ConfigurationStrIndex = NO_DESCRIPTOR,
-		.ConfigAttributes = (USB_CONFIG_ATTR_RESERVED | USB_CONFIG_ATTR_SELFPOWERED),
-		.MaxPowerConsumption = USB_CONFIG_POWER_MA(100)
-	},
-
-	.HID_Interface = {
-		.Header = {.Size = sizeof(USB_Descriptor_Interface_t), .Type = DTYPE_Interface},
-		.InterfaceNumber = INTERFACE_ID_Joystick,
-		.AlternateSetting = 0x00,
-		.TotalEndpoints = 1,
-		.Class = HID_CSCP_HIDClass,
-		.SubClass = HID_CSCP_NonBootSubclass,
-		.Protocol = HID_CSCP_NonBootProtocol,
-		.InterfaceStrIndex = NO_DESCRIPTOR
-	},
-
-	.HID_JoystickHID = {
-		.Header = {.Size = sizeof(USB_HID_Descriptor_HID_t), .Type = HID_DTYPE_HID},
-		.HIDSpec = VERSION_BCD(1,1,1),
-		.CountryCode = 0x00,
-		.TotalReportDescriptors = 1,
-		.HIDReportType = HID_DTYPE_Report,
-		.HIDReportLength = sizeof(SNESJoystickReport)
-	},
-
-	.HID_ReportINEndpoint = {
-		.Header = {.Size = sizeof(USB_Descriptor_Endpoint_t), .Type = DTYPE_Endpoint},
-		.EndpointAddress = NES2USB_EPADDR,
-		.Attributes = (EP_TYPE_INTERRUPT | ENDPOINT_ATTR_NO_SYNC | ENDPOINT_USAGE_DATA),
-		.EndpointSize = NES2USB_EPSIZE,
-		.PollingIntervalMS = 0x05
-	}
-};
-
-const USB_Descriptor_Configuration_t PROGMEM N64ConfigurationDescriptor = {
-	.Config = {
-		.Header = {.Size = sizeof(USB_Descriptor_Configuration_Header_t), .Type = DTYPE_Configuration},
-		.TotalConfigurationSize = sizeof(USB_Descriptor_Configuration_t),
-		.TotalInterfaces = 1,
-		.ConfigurationNumber = 1,
-		.ConfigurationStrIndex = NO_DESCRIPTOR,
-		.ConfigAttributes = (USB_CONFIG_ATTR_RESERVED | USB_CONFIG_ATTR_SELFPOWERED),
-		.MaxPowerConsumption = USB_CONFIG_POWER_MA(100)
-	},
-
-	.HID_Interface = {
-		.Header = {.Size = sizeof(USB_Descriptor_Interface_t), .Type = DTYPE_Interface},
-		.InterfaceNumber = INTERFACE_ID_Joystick,
-		.AlternateSetting = 0x00,
-		.TotalEndpoints = 1,
-		.Class = HID_CSCP_HIDClass,
-		.SubClass = HID_CSCP_NonBootSubclass,
-		.Protocol = HID_CSCP_NonBootProtocol,
-		.InterfaceStrIndex = NO_DESCRIPTOR
-	},
-
-	.HID_JoystickHID = {
-		.Header = {.Size = sizeof(USB_HID_Descriptor_HID_t), .Type = HID_DTYPE_HID},
-		.HIDSpec = VERSION_BCD(1,1,1),
-		.CountryCode = 0x00,
-		.TotalReportDescriptors = 1,
-		.HIDReportType = HID_DTYPE_Report,
-		.HIDReportLength = sizeof(N64JoystickReport)
-	},
-
-	.HID_ReportINEndpoint = {
-		.Header = {.Size = sizeof(USB_Descriptor_Endpoint_t), .Type = DTYPE_Endpoint},
-		.EndpointAddress = NES2USB_EPADDR,
-		.Attributes = (EP_TYPE_INTERRUPT | ENDPOINT_ATTR_NO_SYNC | ENDPOINT_USAGE_DATA),
-		.EndpointSize = NES2USB_EPSIZE,
-		.PollingIntervalMS = 0x05
-	}
-};
-
-const USB_Descriptor_Configuration_t PROGMEM GCConfigurationDescriptor = {
-	.Config = {
-		.Header = {.Size = sizeof(USB_Descriptor_Configuration_Header_t), .Type = DTYPE_Configuration},
-		.TotalConfigurationSize = sizeof(USB_Descriptor_Configuration_t),
-		.TotalInterfaces = 1,
-		.ConfigurationNumber = 1,
-		.ConfigurationStrIndex = NO_DESCRIPTOR,
-		.ConfigAttributes = (USB_CONFIG_ATTR_RESERVED | USB_CONFIG_ATTR_SELFPOWERED),
-		.MaxPowerConsumption = USB_CONFIG_POWER_MA(100)
-	},
-
-	.HID_Interface = {
-		.Header = {.Size = sizeof(USB_Descriptor_Interface_t), .Type = DTYPE_Interface},
-		.InterfaceNumber = INTERFACE_ID_Joystick,
-		.AlternateSetting = 0x00,
-		.TotalEndpoints = 1,
-		.Class = HID_CSCP_HIDClass,
-		.SubClass = HID_CSCP_NonBootSubclass,
-		.Protocol = HID_CSCP_NonBootProtocol,
-		.InterfaceStrIndex = NO_DESCRIPTOR
-	},
-
-	.HID_JoystickHID = {
-		.Header = {.Size = sizeof(USB_HID_Descriptor_HID_t), .Type = HID_DTYPE_HID},
-		.HIDSpec = VERSION_BCD(1,1,1),
-		.CountryCode = 0x00,
-		.TotalReportDescriptors = 1,
-		.HIDReportType = HID_DTYPE_Report,
-		.HIDReportLength = sizeof(GCJoystickReport)
-	},
-
-	.HID_ReportINEndpoint = {
-		.Header = {.Size = sizeof(USB_Descriptor_Endpoint_t), .Type = DTYPE_Endpoint},
-		.EndpointAddress = NES2USB_EPADDR,
-		.Attributes = (EP_TYPE_INTERRUPT | ENDPOINT_ATTR_NO_SYNC | ENDPOINT_USAGE_DATA),
-		.EndpointSize = NES2USB_EPSIZE,
-		.PollingIntervalMS = 0x05
-	}
-};
+const USB_Descriptor_Configuration_t PROGMEM NESConfigurationDescriptor = CONFIG_DESC(NESJoystickReport);
+const USB_Descriptor_Configuration_t PROGMEM SNESConfigurationDescriptor = CONFIG_DESC(SNESJoystickReport);
+const USB_Descriptor_Configuration_t PROGMEM N64ConfigurationDescriptor = CONFIG_DESC(N64JoystickReport);
+const USB_Descriptor_Configuration_t PROGMEM GCConfigurationDescriptor  = CONFIG_DESC(GCJoystickReport);
 
 /** Language descriptor structure. This descriptor, located in FLASH memory, is returned when the host requests
  *  the string descriptor with index 0 (the first index). It is actually an array of 16-bit integers, which indicate
