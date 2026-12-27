@@ -22,4 +22,4 @@ jobs:
 
       - name: Report binary size
         run: |
-          avr-size --mcu=atmega8u2 --format=avr firmware/bin/NES2USB.elf
+          avr-size --mcu=atmega8u2 --format=avr firmware/NES2USB.elf
