@@ -1,0 +1,22 @@
+# Build artifacts
+*.o
+*.a
+*.obj
+*.elf
+*.hex
+*.eep
+*.map
+*.lst
+*.sym
+*.lss
+*.srec
+*.bin
+*.out
+*.d
+
+# OS / editor files
+.DS_Store
+*.swp
+*~
+.vscode/
+.idea/
