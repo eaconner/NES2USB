@@ -1,0 +1,23 @@
+name: Build
+
+on: [push, pull_request]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install AVR toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-avr avr-libc
+
+      - name: Build firmware
+        run: |
+          cd firmware
+          make elf
+
+      - name: Report binary size
+        run: |
+          avr-size --mcu=atmega8u2 --format=avr firmware/bin/NES2USB.elf
