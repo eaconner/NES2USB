@@ -20,6 +20,9 @@ BINDIR       = bin
 
 # Default programmer used by the avrdude targets
 AVRDUDE_PROGRAMMER = avrispmkii
+AVRDUDE_LFUSE = 0xFF
+AVRDUDE_HFUSE = 0xDF
+AVRDUDE_EFUSE = 0xFC
 
 CC_FLAGS     = -DUSE_LUFA_CONFIG_HEADER -IConfig/ -DMCU=$(MCU) \
               -DVERSION_MAJOR=$(VERSION_MAJOR) \
