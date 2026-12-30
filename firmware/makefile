@@ -14,10 +14,6 @@ VERSION_MAJOR := $(word 1,$(subst ., ,$(VERSION)))
 VERSION_MINOR := $(word 2,$(subst ., ,$(VERSION)))
 VERSION_PATCH := $(word 3,$(subst ., ,$(VERSION)))
 
-# Directories for intermediate and final build output
-OBJDIR       = obj
-BINDIR       = bin
-
 # Default programmer used by the avrdude targets
 AVRDUDE_PROGRAMMER = avrispmkii
 AVRDUDE_LFUSE = 0xFF
@@ -37,10 +33,6 @@ OUTFILES    := $(TARGET).elf $(TARGET).hex $(TARGET).eep $(TARGET).bin \
 
 # Default target: run the standard build, then move the outputs to $(BINDIR)
 all: build
-	@mkdir -p $(BINDIR)
-	@for f in $(OUTFILES); do \
-	  if [ -f $$f ]; then mv -f $$f $(BINDIR)/; fi; \
-	done
 
 # Build, link and generate all output file formats (delegated to the DMBS modules)
 build: $(TARGET).elf $(TARGET).hex $(TARGET).eep $(TARGET).bin $(TARGET).lss $(TARGET).sym
@@ -60,19 +52,3 @@ include $(DMBS_PATH)/gcc.mk
 include $(DMBS_PATH)/hid.mk
 include $(DMBS_PATH)/avrdude.mk
 include $(DMBS_PATH)/atprogram.mk
-
-# Remove the DMBS build outputs, including the bin/ output directory.
-# The stock DMBS clean/mostlyclean rules (defined in the included gcc.mk) only
-# delete files from the current directory, so the rules are redefined here to
-# also remove $(BINDIR); the redefinition deliberately comes after the includes
-# so that it takes precedence over the stock rules.
-mostlyclean:
-	@echo ' [RM]      : Removing object files of \"$(TARGET)\"'
-	@rm -f $(OBJECT_FILES) $(DEPENDENCY_FILES)
-	@echo ' [RM]      : Removing output directory "$(BINDIR)"'
-	@rm -rf $(BINDIR)
-
-clean: mostlyclean
-	@rm -f $(TARGET).elf $(TARGET).hex $(TARGET).eep $(TARGET).bin \
-	       $(TARGET).map $(TARGET).lss $(TARGET).sym lib$(TARGET).a
-	@rm -rf $(BINDIR)
