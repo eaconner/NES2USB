@@ -1,5 +1,10 @@
 #include "Descriptors.h"
 
+/* USB descriptors presented to the host on enumeration: one device/configuration pair per
+ * supported controller protocol, so the host sees the correct product string, VID/PID and
+ * HID report layout for the attached controller.
+ */
+
 /* Descriptor generator macros. The four supported controllers share identical descriptor
  * structure; only the Product ID (device descriptor) and the report descriptor it points
  * at (configuration descriptor) differ, so both are parameterized here rather than repeated. */
@@ -64,6 +69,9 @@
  *  the device will send, and what it may be sent back from the host. Refer to the HID specification for
  *  more details on HID report descriptors.
  */
+/** HID class report descriptor for the NES controller: 8 buttons reported as a bitfield, plus
+ *  the 4 directional inputs exposed as two signed axes (-100..100).
+ */
 const USB_Descriptor_HIDReport_Datatype_t PROGMEM NESJoystickReport[] = {
 	HID_RI_USAGE_PAGE(8, 0x01), /* Generic Desktop */
 	HID_RI_USAGE(8, 0x05), /* Game Pad */
@@ -90,6 +98,9 @@ const USB_Descriptor_HIDReport_Datatype_t PROGMEM NESJoystickReport[] = {
 	HID_RI_END_COLLECTION(0),
 };
 
+/** HID class report descriptor for the SNES controller: 12 buttons reported as a bitfield, plus
+ *  the 4 directional inputs exposed as two signed axes (-100..100).
+ */
 const USB_Descriptor_HIDReport_Datatype_t PROGMEM SNESJoystickReport[] = {
 	HID_RI_USAGE_PAGE(8, 0x01), /* Generic Desktop */
 	HID_RI_USAGE(8, 0x05), /* Game Pad */
@@ -116,6 +127,9 @@ const USB_Descriptor_HIDReport_Datatype_t PROGMEM SNESJoystickReport[] = {
 	HID_RI_END_COLLECTION(0),
 };
 
+/** HID class report descriptor for the N64 controller: 16 buttons reported as a bitfield, plus
+ *  the two analog stick axes exposed as signed values (-128..127).
+ */
 const USB_Descriptor_HIDReport_Datatype_t PROGMEM N64JoystickReport[] = {
 	HID_RI_USAGE_PAGE(8, 0x01), /* Generic Desktop */
 	HID_RI_USAGE(8, 0x05), /* Game Pad */
@@ -142,6 +156,10 @@ const USB_Descriptor_HIDReport_Datatype_t PROGMEM N64JoystickReport[] = {
 	HID_RI_END_COLLECTION(0),
 };
 
+/** HID class report descriptor for the GameCube controller: 12 buttons reported as a bitfield,
+ *  the two analog stick axes and the two C-stick axes exposed as signed values (-128..127), and
+ *  the two analog triggers exposed as unsigned values (0..255).
+ */
 const USB_Descriptor_HIDReport_Datatype_t PROGMEM GCJoystickReport[] = {
 	HID_RI_USAGE_PAGE(8, 0x01), /* Generic Desktop */
 	HID_RI_USAGE(8, 0x05), /* Game Pad */
@@ -238,7 +256,9 @@ const USB_Descriptor_String_t PROGMEM GCProductString = USB_STRING_DESCRIPTOR(L"
  *  documentation) by the application code so that the address and size of a requested descriptor can be given
  *  to the USB library. When the device receives a Get Descriptor request on the control endpoint, this function
  *  is called so that the descriptor details can be passed back and the appropriate descriptor sent back to the
- *  USB host.
+ *  USB host. The descriptor is selected by the type and number carried in wValue; each supported controller
+ *  protocol has its own device, configuration and product string descriptors, so the matching one is
+ *  returned for the currently attached controller.
  */
 uint16_t CALLBACK_USB_GetDescriptor(const uint16_t wValue, const uint16_t wIndex, const void** const DescriptorAddress) {
 	const uint8_t DescriptorType = (wValue >> 8);
@@ -283,6 +303,7 @@ uint16_t CALLBACK_USB_GetDescriptor(const uint16_t wValue, const uint16_t wIndex
 					Size = pgm_read_byte(&ManufacturerString.Header.Size);
 					break;
 				case STRING_ID_Product:
+					/* Report the product name matching the attached controller protocol. */
 					if (thisController == NES) {
 						Address = &NESProductString;
 						Size = pgm_read_byte(&NESProductString.Header.Size);

@@ -4,14 +4,23 @@ extern "C" {
 controllerType thisController;
 }
 
+/* Number of bits read from the attached controller (8, 16, 32 or 64 depending on the protocol
+ * selected by the jumpers), and the raw per-bit samples captured on the data line.
+ */
 uint8_t dataSize;
 uint8_t rawData[80];
 
+/* Neutral (centred) axis values for the GameCube controller, captured at startup and used as
+ * the origin for its analog axes.
+ */
 static uint8_t GCOriginX = 0x80;
 static uint8_t GCOriginY = 0x80;
 static uint8_t GCOriginCX = 0x80;
 static uint8_t GCOriginCY = 0x80;
 
+/* Assemble 8 consecutive samples of rawData, starting at the given bit offset, into a single
+ * byte with the first sample as the most significant bit.
+ */
 static uint8_t ReadRawByte(const uint8_t FirstBit) {
 	uint8_t Value = 0;
 
@@ -24,12 +33,18 @@ static uint8_t ReadRawByte(const uint8_t FirstBit) {
 	return Value;
 }
 
+/* Split a byte into 8 individual samples and write them into rawData starting at the given bit
+ * offset, with the most significant bit first.
+ */
 static void WriteRawByte(const uint8_t FirstBit, const uint8_t Value) {
 	for (uint8_t i = 0; i < 8; i++) {
 		rawData[FirstBit + i] = (Value & (uint8_t)(0x80 >> i)) != 0;
 	}
 }
 
+/* Reset the raw state to a neutral controller: clear all captured bits, and for the GameCube
+ * controller re-write the stick/trigger values so the axes read as centred.
+ */
 static void SetNeutralRawData(void) {
 	memset(rawData, 0, sizeof(rawData));
 
@@ -41,6 +56,9 @@ static void SetNeutralRawData(void) {
 	}
 }
 
+/* Convert a raw GameCube axis value into a signed value centred on the controller's calibrated
+ * origin, saturating to the -128..127 range used by the HID report.
+ */
 static int8_t CenterGameCubeAxis(const uint8_t Value, const uint8_t Origin) {
 	int16_t CenteredValue = (int16_t)Value - Origin;
 
@@ -53,6 +71,9 @@ static int8_t CenterGameCubeAxis(const uint8_t Value, const uint8_t Origin) {
 	return (int8_t)CenteredValue;
 }
 
+/* Entry point: bring up the hardware and the USB stack, then poll the controller and report its
+ * state to the host for as long as the device is powered.
+ */
 int main(void) {
 	SetupHardware();
 
@@ -64,6 +85,7 @@ int main(void) {
 	}
 }
 
+/* Configure the AVR and the controller connector pins for polling mode. */
 void SetupHardware(void) {
 	/* Disable watchdog if enabled by bootloader/fuses */
 	MCUSR &= ~(1 << WDRF);
@@ -85,6 +107,9 @@ void EVENT_USB_Device_Disconnect(void) {
 	return;
 }
 
+/* Called by LUFA once the host has selected a USB configuration: set up the HID report
+ * endpoint used to send controller state to the host.
+ */
 void EVENT_USB_Device_ConfigurationChanged(void) {
 	/* Setup HID Report Endpoint */
 	if (!Endpoint_ConfigureEndpoint(NES2USB_EPADDR, EP_TYPE_INTERRUPT, NES2USB_EPSIZE, 1)) {
@@ -93,10 +118,14 @@ void EVENT_USB_Device_ConfigurationChanged(void) {
 	}
 }
 
+/* Called by LUFA on control endpoint requests. Only the HID class-specific Get Report request is
+ * handled here; the report is read from the controller and returned as a HID report packet.
+ */
 void EVENT_USB_Device_ControlRequest(void) {
 	/* Handle HID Class specific requests */
 	switch (USB_ControlRequest.bRequest) {
 		case HID_REQ_GetReport:
+			/* Only respond to a Get Report addressed to our interface and report ID */
 			if ((USB_ControlRequest.bmRequestType == (REQDIR_DEVICETOHOST | REQTYPE_CLASS | REQREC_INTERFACE)) &&
 				(USB_ControlRequest.wIndex == INTERFACE_ID_Joystick) &&
 				(USB_ControlRequest.wValue == ((HID_REPORT_ITEM_In + 1) << 8))) {
@@ -118,12 +147,16 @@ void EVENT_USB_Device_ControlRequest(void) {
 	}
 }
 
+/* Read the current state of the controller and encode it into the next HID report: buttons,
+ * main stick axes, and (for the GameCube) the analog triggers and C-stick axes.
+ */
 void GetNextReport(USB_JoystickReport_Data_t* const ReportData) {
 	uint64_t Status = Controller_Status();
 
 	/* Clear the report contents */
 	memset(ReportData, 0, sizeof(USB_JoystickReport_Data_t));
 
+	/* NES and SNES controllers report active-low button bits: a pressed button reads as 0. */
 	if (thisController == NES) {
 		if (!(Status & (1 << NES_A_BTN))) {
 			ReportData->Buttons |= (1 << 4);
@@ -320,6 +353,9 @@ void GetNextReport(USB_JoystickReport_Data_t* const ReportData) {
 	}
 }
 
+/* Poll the controller once: if the host has an IN packet queued, build a joystick report from
+ * the controller's current state and send it on the HID report endpoint.
+ */
 void HID_Task(void) {
 	/* Device must be connected and configured for the task to run */
 	if (USB_DeviceState != DEVICE_STATE_Configured) {
@@ -347,22 +383,31 @@ void HID_Task(void) {
 	}
 }
 
+/* Set up the controller connector pins and determine which controller protocol is attached by
+ * reading the state of the two jumper-selection pins.
+ */
 void Controller_Init(void) {
+	/* Pull the jumper selection pins high with the internal pull-ups before sampling them. */
 	HIGH(JMP1);
 	INPUT(JMP1);
 
 	HIGH(JMP2);
 	INPUT(JMP2);
 
+	/* Drive the data line low to initialise the controller bus. */
 	LOW(DATA);
 	INPUT(DATA);
 
+	/* Clock and latch lines are outputs driven by the AVR. */
 	LOW(CLOCK);
 	OUTPUT(CLOCK);
 
 	LOW(LATCH);
 	OUTPUT(LATCH);
 
+	/* Read the two jumper pins as a two-bit value to select the controller protocol:
+	 * both high = NES, only JMP2 high = SNES, only JMP1 high = N64, both low = GC.
+	 */
 	uint8_t jumpers = (READ(JMP2) << 1) + READ(JMP1);
 
 	switch (jumpers) {
@@ -394,6 +439,9 @@ void Controller_Init(void) {
 				uint8_t gcCMD2[] = {0x41};
 				N64_send(gcCMD2, 1);
 				if (N64_get(80)) {
+					/* Capture the neutral (centred) stick and trigger positions so that the
+					 * axes can be centred on the controller's actual resting values.
+					 */
 					GCOriginX = ReadRawByte(16);
 					GCOriginY = ReadRawByte(24);
 					GCOriginCX = ReadRawByte(32);
@@ -406,6 +454,11 @@ void Controller_Init(void) {
 	}
 }
 
+/* Read the current state of the attached controller and return it as a single bitfield.
+ * NES/SNES controllers are read directly over the shift-register style data/clock/latch lines,
+ * while N64 and GameCube controllers are polled by sending a request command and reading back
+ * the response bits. Interrupts are disabled around the timed N64/GC transactions.
+ */
 uint64_t Controller_Status(void) {
 	uint64_t value = 0;
 	uint8_t n64CMD[] = {0x01};
@@ -414,6 +467,7 @@ uint64_t Controller_Status(void) {
 	switch (thisController) {
 		case NES:
 		case SNES:
+			/* Latch the controller's button data onto the data line, then clock in each bit. */
 			HIGH(LATCH);
 			asm volatile ("nop\nnop\nnop\nnop\nnop\n");
 			LOW(LATCH);
@@ -431,6 +485,7 @@ uint64_t Controller_Status(void) {
 			{
 				uint8_t SavedSREG = SREG;
 				cli();
+				/* Send the "read buttons" command and collect the 32-bit response. */
 				N64_send(n64CMD, 1);
 				if (N64_get(32)) {
 					for (uint8_t i = 0; i < dataSize; i++) {
@@ -444,6 +499,7 @@ uint64_t Controller_Status(void) {
 			{
 				uint8_t SavedSREG = SREG;
 				cli();
+				/* Send the "read buttons and sticks" command and collect the 64-bit response. */
 				N64_send(gcCMD, 3);
 				if (N64_get(64)) {
 					for (uint8_t i = 0; i < dataSize; i++) {
@@ -458,6 +514,10 @@ uint64_t Controller_Status(void) {
 	return value;
 }
 
+/* Send a command to an N64 or GameCube controller over its serial-like data line: each byte is
+ * clocked out MSB first, where a short low pulse followed by a long high pulse is a 0 bit and the
+ * reverse is a 1 bit.
+ */
 void N64_send(uint8_t *buffer, uint8_t length) {
 	uint8_t bits;
 
@@ -574,6 +634,10 @@ void N64_send(uint8_t *buffer, uint8_t length) {
 	INPUT(DATA);
 }
 
+/* Read the requested number of bits back from an N64 or GameCube controller: the line is held
+ * low by the controller for a 0 bit and released for a 1 bit, with each bit separated by a
+ * short pause.
+ */
 bool N64_get(uint8_t bitcount) {
 	// Store each received bit separately so report fields can be decoded directly.
 	asm volatile (";Starting to listen");
